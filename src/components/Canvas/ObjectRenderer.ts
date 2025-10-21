@@ -6,14 +6,22 @@
 import * as PIXI from 'pixi.js';
 import { PixiApp } from '../../core/PixiApp';
 import { LayerSystem } from '../../systems/LayerSystem';
-import type { MapObject } from '../../types';
+import type { MapObject, ObjectDefinition } from '../../types';
 
 export class ObjectRenderer {
   private layerSystem: LayerSystem;
   private sprites: Map<string, PIXI.Container> = new Map();
+  private objectDefinitions: Map<string, ObjectDefinition> = new Map();
 
   constructor(_pixiApp: PixiApp, layerSystem: LayerSystem) {
     this.layerSystem = layerSystem;
+  }
+
+  /**
+   * Set object definitions
+   */
+  setObjectDefinitions(definitions: Map<string, ObjectDefinition>): void {
+    this.objectDefinitions = definitions;
   }
 
   /**
@@ -66,33 +74,53 @@ export class ObjectRenderer {
   /**
    * Create sprite for object
    */
-  private createObjectSprite(_object: MapObject): PIXI.Container {
+  private createObjectSprite(object: MapObject): PIXI.Container {
     const container = new PIXI.Container();
     container.sortableChildren = true;
 
-    // For now, create a simple placeholder using Graphics
-    // Later, this will load actual textures based on object.definitionId
-    const graphics = new PIXI.Graphics();
+    // Get object definition
+    const definition = this.objectDefinitions.get(object.definitionId);
 
-    // Draw a simple shape based on object type
-    // This is a placeholder - real implementation will use textures
-    graphics.beginFill(0x8b7355);
-    graphics.drawRect(-25, -40, 50, 80);
-    graphics.endFill();
+    if (definition && definition.emoji) {
+      // Create emoji text
+      const text = new PIXI.Text({
+        text: definition.emoji,
+        style: {
+          fontSize: 40,
+          align: 'center',
+        },
+      });
 
-    // Draw roof (simple triangle)
-    graphics.beginFill(0x6b5d52);
-    graphics.moveTo(-30, -40);
-    graphics.lineTo(0, -60);
-    graphics.lineTo(30, -40);
-    graphics.closePath();
-    graphics.endFill();
+      // Center the text
+      text.anchor.set(definition.pivot.x, definition.pivot.y);
 
-    container.addChild(graphics);
+      container.addChild(text);
+
+      // Add selection circle (hidden by default)
+      const selectionCircle = new PIXI.Graphics();
+      selectionCircle.circle(0, -definition.height * (1 - definition.pivot.y) / 2, definition.width / 2);
+      selectionCircle.stroke({ width: 2, color: 0x667eea, alpha: 0 });
+      selectionCircle.name = 'selectionCircle';
+      container.addChild(selectionCircle);
+
+    } else {
+      // Fallback: simple placeholder
+      const graphics = new PIXI.Graphics();
+      graphics.beginFill(0x8b7355);
+      graphics.drawRect(-25, -40, 50, 80);
+      graphics.endFill();
+      container.addChild(graphics);
+    }
+
+    // Store object ID for later reference
+    container.name = object.id;
 
     // Make interactive for selection
     container.eventMode = 'static';
     container.cursor = 'pointer';
+    container.hitArea = definition
+      ? new PIXI.Circle(0, -definition.height * (1 - definition.pivot.y) / 2, definition.width / 2)
+      : new PIXI.Rectangle(-25, -40, 50, 80);
 
     return container;
   }
@@ -125,5 +153,29 @@ export class ObjectRenderer {
    */
   getSprite(objectId: string): PIXI.Container | undefined {
     return this.sprites.get(objectId);
+  }
+
+  /**
+   * Highlight object (selection)
+   */
+  highlightObject(objectId: string, highlight: boolean): void {
+    const sprite = this.sprites.get(objectId);
+    if (sprite) {
+      const selectionCircle = sprite.getChildByName('selectionCircle') as PIXI.Graphics;
+      if (selectionCircle) {
+        selectionCircle.alpha = highlight ? 1 : 0;
+      }
+    }
+  }
+
+  /**
+   * Highlight multiple objects
+   */
+  highlightObjects(objectIds: string[]): void {
+    // Unhighlight all first
+    this.sprites.forEach((_, id) => this.highlightObject(id, false));
+
+    // Highlight selected
+    objectIds.forEach((id) => this.highlightObject(id, true));
   }
 }

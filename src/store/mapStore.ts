@@ -21,6 +21,7 @@ import type {
   UserPreferences,
 } from '../types';
 import { DEFAULT_LAYERS } from '../types';
+import { OBJECT_LIBRARY } from '../data/objectLibrary';
 
 interface MapStore extends AppState {
   // Layer actions
@@ -176,7 +177,7 @@ const createInitialState = (): Omit<
 
 export const useMapStore = create<MapStore>((set, get) => ({
   ...createInitialState(),
-  objectDefinitions: new Map(),
+  objectDefinitions: new Map(OBJECT_LIBRARY.map((obj) => [obj.id, obj])),
 
   // Layer actions
   addLayer: (name: string) => {

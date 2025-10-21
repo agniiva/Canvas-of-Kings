@@ -2,6 +2,7 @@ import { TopBar } from './components/TopBar/TopBar';
 import { Toolbar } from './components/Toolbar/Toolbar';
 import { StatusBar } from './components/StatusBar/StatusBar';
 import { CanvasView } from './components/Canvas/CanvasView';
+import { ObjectLibraryPanel } from './components/Panels/ObjectLibraryPanel';
 
 function App() {
   return (
@@ -17,9 +18,10 @@ function App() {
         {/* Canvas Area */}
         <div className="flex-1 relative">
           <CanvasView />
-        </div>
 
-        {/* Right Panels will be added later */}
+          {/* Floating Panels */}
+          <ObjectLibraryPanel />
+        </div>
       </div>
 
       {/* Status Bar */}
